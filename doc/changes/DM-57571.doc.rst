@@ -1,0 +1,1 @@
+Corrected the names of settings in the guide, and described that all jobs read the full quantum graph.
