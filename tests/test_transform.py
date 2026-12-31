@@ -184,6 +184,16 @@ class TestCreateGenericWorkflow(unittest.TestCase):
         self.assertCountEqual(labels, set(labels))
         self.assertLess(len(labels), len(workflow))
 
+    def testSumWithUnsetValues(self):
+        """Test that tasks in a cluster may lack a disk request."""
+        for label in ("T1", "T2"):
+            config = BpsConfig(self.orig_config)
+            config[f".pipetask.{label}.requestDisk"] = 1000
+            workflow = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir)
+            jobs = [workflow.get_job(name) for name in workflow]
+            with self.subTest(label=label):
+                self.assertEqual({job.request_disk for job in jobs if job.label == "clusterT1T2"}, {1000})
+
 
 class TestGetJobValues(unittest.TestCase):
     """Tests of _get_job_values."""

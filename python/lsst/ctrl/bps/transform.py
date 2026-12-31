@@ -569,10 +569,11 @@ def _handle_job_values_sum(quantum_job_values, gwjob, attributes=_ATTRS_SUM):
     """
     for attr in _ATTRS_SUM & set(attributes):
         current_value = getattr(gwjob, attr)
+        quantum_value = quantum_job_values[attr]
         if not current_value:
-            setattr(gwjob, attr, quantum_job_values[attr])
-        else:
-            setattr(gwjob, attr, current_value + quantum_job_values[attr])
+            setattr(gwjob, attr, quantum_value)
+        elif quantum_value is not None:
+            setattr(gwjob, attr, current_value + quantum_value)
 
 
 def create_generic_workflow(
