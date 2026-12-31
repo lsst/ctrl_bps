@@ -31,7 +31,6 @@ __all__ = ["batch_payload_prepare", "batch_submit", "create_batch_stages"]
 
 import logging
 import os
-from pathlib import Path
 
 from lsst.resources import ResourcePath, ResourcePathExpression
 from lsst.utils.logging import VERBOSE
@@ -255,7 +254,8 @@ def batch_payload_prepare(config: BpsConfig, prefix: ResourcePathExpression) -> 
         )
         if found:
             _LOG.debug("run_temp_space = %s", run_temp_space)
-            gwfile.src_uri = str(Path(run_temp_space) / config["qgraphFileTemplate"])
+            dest = ResourcePath(run_temp_space, forceDirectory=True).join(config["qgraphFileTemplate"])
+            gwfile.src_uri = dest.ospath if dest.isLocal else dest.geturl()
         else:
             raise KeyError("Config is missing fileDistributionEndpoint.")
     elif not found:

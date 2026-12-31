@@ -1,0 +1,6 @@
+* Memory scaling and retries of a clustered job now follow the task with the largest memory request, instead of the random order of the quanta.
+* The final job accepts settings of zero, such as ``numberOfRetries: 0``.
+* Dimension clustering with ``findDependencyMethod`` works again for quanta that lack some dimensions of the cluster.
+* ``requestDisk`` and ``requestWalltime`` can be set for only some of the tasks of a cluster.
+* Output of the quantum graph generation can contain characters of more than one byte.
+* Batch submissions keep the double slash of a remote ``fileDistributionEndpoint``.

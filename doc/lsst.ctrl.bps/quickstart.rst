@@ -832,7 +832,7 @@ Supported settings
     Template to use when creating job names (and HTCondor plugin then uses for
     job output filenames).
 
-**subdirTemplate**
+**subDirTemplate**
     Template used by bps and plugins when creating input and job subdirectories.
 
 **qgraphFileTemplate**
@@ -846,12 +846,13 @@ Supported settings
     because the WMS plugin requires shared filesystem.  Defaults to ``True``.
 
 **whenSaveJobQgraph**
-    When to output job QuantumGraph files (default = TRANSFORM).
+    When to output job QuantumGraph files (default = NEVER).
 
     * NEVER = all jobs will use full QuantumGraph file. (Warning: make sure
       runQuantumCommand has ``--qgraph-node-id {qgraphNodeId}``.)
-    * TRANSFORM = Output QuantumGraph files after creating GenericWorkflow.
-    * PREPARE = QuantumGraph files are output after creating WMS submission.
+
+    The values TRANSFORM and PREPARE, which wrote a file for each job, do not
+    work with the current QuantumGraph file format.
 
 **validateClusteredQgraph**
     A boolean flag.  If set to true, BPS will run checks on the generated
@@ -905,7 +906,7 @@ Supported settings
 Reserved keywords
 ^^^^^^^^^^^^^^^^^
 
-**gqraphFile**
+**qgraphFile**
     Name of the file with a pre-made, serialized QuantumGraph.
 
     Such a file is an alternative way to describe a science pipeline.
@@ -951,7 +952,7 @@ one if both are present in your BPS config.
 
    requestMemory: 4096
 
-   pipetasks:
+   pipetask:
      skyCorr:
        requestMemory: 8192
 
@@ -985,7 +986,7 @@ one).  For example, having the lines below in your BPS config
    requestMemory: 4096
    # requestMemoryMax: 16384
 
-   pipetasks:
+   pipetask:
      skyCorr:
        memoryMultiplier: 3.0
        requestMemory: 8192
@@ -1082,12 +1083,9 @@ of retries will be determined by ``numberOfRetries``.
 QuantumGraph Files
 ------------------
 
-BPS can be configured to either create per-job QuantumGraph files or use the
-single full QuantumGraph file plus node numbers for each job. The default is
-using per-job QuantumGraph files.
-
-To use full QuantumGraph file, the submit YAML must set ``whenSaveJobQgraph`` to
-"NEVER" and the ``pipetask run`` command must include ``--qgraph-node-id {qgraphNodeId}``.  For example:
+All jobs use the single full QuantumGraph file plus node numbers for each job.
+For this, ``whenSaveJobQgraph`` must be "NEVER" (the default) and the
+``pipetask run`` command must include ``--qgraph-node-id {qgraphNodeId}``.  For example:
 
 .. code::
 
@@ -1148,9 +1146,9 @@ To be able to reuse pre-existing quantum graphs a new command,
 
    updateQuantumGraph: >-
      ${CTRL_MPEXEC_DIR}/bin/pipetask update-graph-run
-     {qgraphFile}
+     {inputQgraphFile}
      {outputRun}
-     {outputQgraphFile}
+     {qgraphFile}
 
 as the ``outputRun`` value embedded in the existing quantum graph must be
 updated for each run.

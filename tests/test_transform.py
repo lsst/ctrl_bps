@@ -151,6 +151,49 @@ class TestCreateGenericWorkflow(unittest.TestCase):
         self.assertEqual(final.queue, "special_final_queue", f"failed for final job {final}")
         self.assertEqual(final.request_memory, BPS_DEFAULTS["finalJob"]["requestMemory"])
 
+    def testMemoryScalingInCluster(self):
+        """The task with the biggest request determines memory scaling."""
+        for big, small in (("T3", "T4"), ("T4", "T3")):
+            config = BpsConfig(self.orig_config)
+            config[f".pipetask.{big}"] = {"requestMemory": 9000, "memoryMultiplier": 1}
+            config[f".pipetask.{small}"] = {"requestMemory": 1000, "memoryMultiplier": 3}
+            workflow = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir)
+            jobs = [workflow.get_job(name) for name in workflow]
+            with self.subTest(big=big):
+                for gwjob in (job for job in jobs if job.label == "clusterT3T4"):
+                    self.assertEqual(gwjob.request_memory, 9000)
+                    self.assertIsNone(gwjob.memory_multiplier)
+
+    def testFinalJobWithoutRetries(self):
+        """Test that zero is a valid setting for the final job."""
+        config = BpsConfig(self.orig_config)
+        config[".finalJob.numberOfRetries"] = 0
+        config[".finalJob.memoryMultiplier"] = 1
+        final = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir).get_final()
+        self.assertEqual(final.number_of_retries, 0)
+        self.assertIsNone(final.memory_multiplier)
+
+    def testSearchOptsOncePerLabel(self):
+        """Test that jobs with the same label share their search options."""
+        config = BpsConfig(self.orig_config)
+        with unittest.mock.patch.object(
+            BpsConfig, "get_search_opts", autospec=True, side_effect=BpsConfig.get_search_opts
+        ) as mock_get:
+            workflow = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir)
+        labels = [call.args[1] for call in mock_get.call_args_list]
+        self.assertCountEqual(labels, set(labels))
+        self.assertLess(len(labels), len(workflow))
+
+    def testSumWithUnsetValues(self):
+        """Test that tasks in a cluster may lack a disk request."""
+        for label in ("T1", "T2"):
+            config = BpsConfig(self.orig_config)
+            config[f".pipetask.{label}.requestDisk"] = 1000
+            workflow = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir)
+            jobs = [workflow.get_job(name) for name in workflow]
+            with self.subTest(label=label):
+                self.assertEqual({job.request_disk for job in jobs if job.label == "clusterT1T2"}, {1000})
+
 
 class TestGetJobValues(unittest.TestCase):
     """Tests of _get_job_values."""
