@@ -846,12 +846,13 @@ Supported settings
     because the WMS plugin requires shared filesystem.  Defaults to ``True``.
 
 **whenSaveJobQgraph**
-    When to output job QuantumGraph files (default = TRANSFORM).
+    When to output job QuantumGraph files (default = NEVER).
 
     * NEVER = all jobs will use full QuantumGraph file. (Warning: make sure
       runQuantumCommand has ``--qgraph-node-id {qgraphNodeId}``.)
-    * TRANSFORM = Output QuantumGraph files after creating GenericWorkflow.
-    * PREPARE = QuantumGraph files are output after creating WMS submission.
+
+    The values TRANSFORM and PREPARE, which wrote a file for each job, do not
+    work with the current QuantumGraph file format.
 
 **validateClusteredQgraph**
     A boolean flag.  If set to true, BPS will run checks on the generated
@@ -1082,12 +1083,9 @@ of retries will be determined by ``numberOfRetries``.
 QuantumGraph Files
 ------------------
 
-BPS can be configured to either create per-job QuantumGraph files or use the
-single full QuantumGraph file plus node numbers for each job. The default is
-using per-job QuantumGraph files.
-
-To use full QuantumGraph file, the submit YAML must set ``whenSaveJobQgraph`` to
-"NEVER" and the ``pipetask run`` command must include ``--qgraph-node-id {qgraphNodeId}``.  For example:
+All jobs use the single full QuantumGraph file plus node numbers for each job.
+For this, ``whenSaveJobQgraph`` must be "NEVER" (the default) and the
+``pipetask run`` command must include ``--qgraph-node-id {qgraphNodeId}``.  For example:
 
 .. code::
 
