@@ -670,18 +670,15 @@ def add_dim_clusters_dependency(
 
                     possible_node_info = cqgraph.qxgraph.nodes[possible_node_id]
                     if possible_node_info["task_label"] in ordered_tasks[cluster_label]:
-                        cluster_name, info = get_cluster_name_from_info(
-                            possible_node_id,
-                            possible_node_info,
-                            cluster_dims,
-                            cluster_label,
-                            template,
-                            equal_dims,
-                            partition_dims,
+                        # This quantum joins the cluster of the quantum that
+                        # led to it, because it may lack some dimensions.
+                        quanta_info[cluster_name].append(
+                            {
+                                **info,
+                                "node_number": possible_node_id,
+                                "node_label": possible_node_info["task_label"],
+                            }
                         )
-                        if "partition_key" in info:
-                            partition_values.add(info["partition_key"])
-                        quanta_info.setdefault(cluster_name, []).append(info)
                         nodes_to_use.append(possible_node_id)
                     else:
                         _LOG.debug(

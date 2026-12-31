@@ -35,10 +35,11 @@ import os
 import unittest
 
 from cqg_test_utils import check_cqg
-from qg_test_utils import make_test_quantum_graph
+from qg_test_utils import make_test_helper, make_test_quantum_graph
 
 import lsst.ctrl.bps.quantum_clustering_funcs as qcf
 from lsst.ctrl.bps import BpsConfig
+from lsst.pipe.base.tests.mocks import DynamicConnectionConfig
 
 TESTDIR = os.path.abspath(os.path.dirname(__file__))
 
@@ -768,6 +769,40 @@ class TestDimensionClustering(unittest.TestCase):
         }
         cqg = qcf.dimension_clustering(config, self.qgraph, name)
         check_cqg(cqg, answer)
+
+    def testDependenciesMissingDimension(self):
+        """Quanta can lack a dimension of the cluster that they join."""
+        with make_test_helper() as helper:
+            for label, name, dimensions in (("T6", "Dummy6", ("D1",)), ("T7", "Dummy7", ("D1", "D2"))):
+                helper.add_task(
+                    label,
+                    dimensions=dimensions,
+                    inputs={
+                        "input": DynamicConnectionConfig(dataset_type_name=f"{name}Input", dimensions=("D1",))
+                    },
+                    outputs={
+                        "output": DynamicConnectionConfig(
+                            dataset_type_name="Dummy7Input" if label == "T6" else "Dummy7Output",
+                            dimensions=dimensions,
+                        )
+                    },
+                )
+            helper.insert_datasets("Dummy6Input")
+            graph = helper.make_quantum_graph_builder().finish(attach_datastore_records=False).assemble()
+        config = BpsConfig(
+            {
+                "templateDataId": "{D1}_{D2}",
+                "cluster": {
+                    "cl1": {"pipetasks": "T6, T7", "dimensions": "D1, D2", "findDependencyMethod": "sink"}
+                },
+            }
+        )
+        cqg = qcf.dimension_clustering(config, graph, "MissingDimension")
+        clusters = [cluster for cluster in cqg.clusters() if cluster.label == "cl1"]
+        for cluster in clusters:
+            self.assertEqual(cluster.quanta_counts["T7"], 1)
+        self.assertEqual(sum(cluster.quanta_counts["T7"] for cluster in clusters), 4)
+        self.assertEqual(sum(cluster.quanta_counts["T6"] for cluster in clusters), 2)
 
     def testDependenciesSink2Clusters(self):
         name = "DependenciesSink2Clusters"
