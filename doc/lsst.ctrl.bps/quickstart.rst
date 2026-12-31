@@ -832,7 +832,7 @@ Supported settings
     Template to use when creating job names (and HTCondor plugin then uses for
     job output filenames).
 
-**subdirTemplate**
+**subDirTemplate**
     Template used by bps and plugins when creating input and job subdirectories.
 
 **qgraphFileTemplate**
@@ -906,7 +906,7 @@ Supported settings
 Reserved keywords
 ^^^^^^^^^^^^^^^^^
 
-**gqraphFile**
+**qgraphFile**
     Name of the file with a pre-made, serialized QuantumGraph.
 
     Such a file is an alternative way to describe a science pipeline.
@@ -952,7 +952,7 @@ one if both are present in your BPS config.
 
    requestMemory: 4096
 
-   pipetasks:
+   pipetask:
      skyCorr:
        requestMemory: 8192
 
@@ -986,7 +986,7 @@ one).  For example, having the lines below in your BPS config
    requestMemory: 4096
    # requestMemoryMax: 16384
 
-   pipetasks:
+   pipetask:
      skyCorr:
        memoryMultiplier: 3.0
        requestMemory: 8192
@@ -1146,9 +1146,9 @@ To be able to reuse pre-existing quantum graphs a new command,
 
    updateQuantumGraph: >-
      ${CTRL_MPEXEC_DIR}/bin/pipetask update-graph-run
-     {qgraphFile}
+     {inputQgraphFile}
      {outputRun}
-     {outputQgraphFile}
+     {qgraphFile}
 
 as the ``outputRun`` value embedded in the existing quantum graph must be
 updated for each run.
