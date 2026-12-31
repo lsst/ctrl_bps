@@ -176,6 +176,20 @@ class TestBatchPayloadPrepare(unittest.TestCase):
     @patch("lsst.ctrl.bps.batch_submit.transform")
     @patch("lsst.ctrl.bps.batch_submit.cluster_quanta")
     @patch("lsst.ctrl.bps.batch_submit.read_quantum_graph")
+    def testRunTempSpace(self, mock_read, mock_cluster, mock_transform, mock_prepare):
+        """Test that jobs read the graph from where batch-acquire puts it."""
+        gwfile = self._make_mocks(mock_cluster, mock_transform, mock_prepare)[3]
+        self.config_info["bpsUseRunTempSpace"] = True
+        for space in ("/shared/space", "s3://profile@bucket/space"):
+            self.config_info["fileDistributionEndpoint"] = space
+            batch_submit.batch_payload_prepare(BpsConfig(self.config_info), self.tmpdir)
+            with self.subTest(space=space):
+                self.assertEqual(gwfile.src_uri, f"{space}/template.qgraph")
+
+    @patch("lsst.ctrl.bps.batch_submit.prepare")
+    @patch("lsst.ctrl.bps.batch_submit.transform")
+    @patch("lsst.ctrl.bps.batch_submit.cluster_quanta")
+    @patch("lsst.ctrl.bps.batch_submit.read_quantum_graph")
     def testSuccessBasic(self, mock_read, mock_cluster, mock_transform, mock_prepare):
         """Test success with all save flags off and no run temp space."""
         _, generic_workflow, generic_workflow_config, gwfile, wms_workflow = self._make_mocks(
