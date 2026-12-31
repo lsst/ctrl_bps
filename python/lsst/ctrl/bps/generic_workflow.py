@@ -1297,13 +1297,13 @@ class GenericWorkflow(DiGraph):
             order_node = GenericWorkflowNoopJob(order_node_name, order_label)
             self.add_job(order_node)
 
-        subgraph = DiGraph(self).subgraph(job_list)
-        sinks = [n for n in job_list if subgraph.out_degree(n) == 0]
+        jobs = set(job_list)
+        sinks = [n for n in job_list if jobs.isdisjoint(self.successors(n))]
         for job_name in sinks:
             self.add_edge(job_name, order_node_name)
 
         if prev_order_name:
-            sources = [n for n in job_list if subgraph.in_degree(n) == 0]
+            sources = [n for n in job_list if jobs.isdisjoint(self.predecessors(n))]
             for job_name in sources:
                 _LOG.debug("Adding edge %s to %s", prev_order_name, job_name)
                 self.add_edge(prev_order_name, job_name)
