@@ -73,6 +73,13 @@ class TestExecute(unittest.TestCase):
         self.assertIn("false", self.file.read())
         self.assertNotEqual(status, 0)
 
+    def testMultiByteCharacters(self):
+        """Test output with characters that do not fit in one read."""
+        command = f"{sys.executable} -c 'print(\"x\" + 5000 * chr(181))'"
+        status = pre_transform.execute(command, self.file.name)
+        self.assertEqual(status, 0)
+        self.assertEqual(self.file.read().count(chr(181)), 5000)
+
 
 class TestCreatingQuantumGraph(unittest.TestCase):
     """Test quantum graph creation."""

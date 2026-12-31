@@ -30,6 +30,7 @@ including running QuantumGraph generation and reading the QuantumGraph
 into memory.
 """
 
+import codecs
 import logging
 import os
 import shlex
@@ -153,12 +154,12 @@ def execute(command: str, filename: str, write_buffering: int = 1) -> int:
             shlex.split(command), shell=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
         )
         assert process.stdout is not None  # for mypy
-        buffer = os.read(process.stdout.fileno(), buffer_size).decode()
-        while process.poll is None or buffer:
-            stripped_buffer = buffer.rstrip()
+        # A read can end inside a character.
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        while buffer := os.read(process.stdout.fileno(), buffer_size):
+            stripped_buffer = decoder.decode(buffer).rstrip()
             print(stripped_buffer, file=fh)
             _LOG.info(stripped_buffer)
-            buffer = os.read(process.stdout.fileno(), buffer_size).decode()
         process.stdout.close()
         process.wait()
     return process.returncode
