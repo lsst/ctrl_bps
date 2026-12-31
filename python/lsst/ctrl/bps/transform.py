@@ -848,7 +848,7 @@ def create_final_job(config: BpsConfig, generic_workflow: GenericWorkflow, prefi
     #   * 'cmdvals' is being set internally, not via config.
     job_values = _get_job_values(config, search_opt, None)
     for attr in _ATTRS_ALL - _ATTRS_MISC:
-        if not getattr(gwjob, attr) and job_values.get(attr, None):
+        if not getattr(gwjob, attr) and job_values.get(attr) is not None:
             setattr(gwjob, attr, job_values[attr])
 
     # Create script and add command line to job.

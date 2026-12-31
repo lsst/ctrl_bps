@@ -164,6 +164,15 @@ class TestCreateGenericWorkflow(unittest.TestCase):
                     self.assertEqual(gwjob.request_memory, 9000)
                     self.assertIsNone(gwjob.memory_multiplier)
 
+    def testFinalJobWithoutRetries(self):
+        """Test that zero is a valid setting for the final job."""
+        config = BpsConfig(self.orig_config)
+        config[".finalJob.numberOfRetries"] = 0
+        config[".finalJob.memoryMultiplier"] = 1
+        final = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir).get_final()
+        self.assertEqual(final.number_of_retries, 0)
+        self.assertIsNone(final.memory_multiplier)
+
 
 class TestGetJobValues(unittest.TestCase):
     """Tests of _get_job_values."""
