@@ -151,6 +151,19 @@ class TestCreateGenericWorkflow(unittest.TestCase):
         self.assertEqual(final.queue, "special_final_queue", f"failed for final job {final}")
         self.assertEqual(final.request_memory, BPS_DEFAULTS["finalJob"]["requestMemory"])
 
+    def testMemoryScalingInCluster(self):
+        """The task with the biggest request determines memory scaling."""
+        for big, small in (("T3", "T4"), ("T4", "T3")):
+            config = BpsConfig(self.orig_config)
+            config[f".pipetask.{big}"] = {"requestMemory": 9000, "memoryMultiplier": 1}
+            config[f".pipetask.{small}"] = {"requestMemory": 1000, "memoryMultiplier": 3}
+            workflow = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir)
+            jobs = [workflow.get_job(name) for name in workflow]
+            with self.subTest(big=big):
+                for gwjob in (job for job in jobs if job.label == "clusterT3T4"):
+                    self.assertEqual(gwjob.request_memory, 9000)
+                    self.assertIsNone(gwjob.memory_multiplier)
+
 
 class TestGetJobValues(unittest.TestCase):
     """Tests of _get_job_values."""

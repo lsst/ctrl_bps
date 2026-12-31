@@ -687,11 +687,8 @@ def create_generic_workflow(
 
         # For job info not defined at cluster level, attempt to get job info
         # either common or aggregate for all Quanta in cluster.
-        for node_id in iter(cluster.qgraph_node_ids):
-            _LOG.debug("node_id=%s", node_id)
-            quantum_info = cqgraph.get_quantum_info(node_id)
-
-            task_label = quantum_info["task_label"]
+        task_labels = [cqgraph.get_quantum_info(node_id)["task_label"] for node_id in cluster.qgraph_node_ids]
+        for task_label in set(task_labels):
             if task_label not in cached_pipetask_values:
                 search_opt["curvals"]["curr_pipetask"] = task_label
                 cached_pipetask_values[task_label] = _get_job_values(config, search_opt, "runQuantumCommand")
@@ -705,6 +702,12 @@ def create_generic_workflow(
                     task_label,
                     cached_pipetask_values[task_label].get("arguments", None),
                 )
+
+        # The quantum with the biggest memory request must come last, because
+        # it determines the memory scaling.  Node ids are random, so the order
+        # must not depend on them.
+        task_labels.sort(key=lambda label: (cached_pipetask_values[label]["request_memory"] or 0, label))
+        for task_label in task_labels:
             _handle_job_values(cached_pipetask_values[task_label], gwjob, unset_attributes)
             _LOG.debug("After _handle_job_values pipetask: gwjob.environment = %s", gwjob.environment)
             _LOG.debug("After _handle_job_values pipetask: gwjob.arguments = %s", gwjob.arguments)
