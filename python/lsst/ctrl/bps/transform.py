@@ -205,7 +205,7 @@ def create_init_workflow(
     return init_workflow
 
 
-def _enhance_command(config, generic_workflow, gwjob, cached_job_values):
+def _enhance_command(config, generic_workflow, gwjob, cached_job_values, search_opts=None):
     """Enhance command line with env and file placeholders
     and gather command line values.
 
@@ -221,10 +221,15 @@ def _enhance_command(config, generic_workflow, gwjob, cached_job_values):
     cached_job_values : `dict` [`str`, dict[`str`, `~typing.Any`]]
         Cached values common across jobs with same label.  Updated if values
         aren't already saved for given gwjob's label.
+    search_opts : `dict` [`str`, `~typing.Any`], optional
+        Base search options for the gwjob's label.  Not modified.  By default,
+        they are looked up, which is slow compared to the rest.
     """
     _LOG.debug("gwjob given to _enhance_command: %s", gwjob)
 
-    search_opt = config.get_search_opts(gwjob.label)
+    if search_opts is None:
+        search_opts = config.get_search_opts(gwjob.label)
+    search_opt = {**search_opts, "curvals": dict(search_opts["curvals"])}
 
     search_opt["curvals"]["jobName"] = gwjob.name
     search_opt["curvals"]["jobLabel"] = gwjob.label
@@ -614,6 +619,7 @@ def create_generic_workflow(
     # on config searches.
     cached_job_values = {}
     cached_pipetask_values = {}
+    cached_search_opts = {}
 
     for cluster in cqgraph.clusters():
         _LOG.debug("Loop over clusters: %s, %s", cluster, type(cluster))
@@ -628,7 +634,10 @@ def create_generic_workflow(
         gwjob = GenericWorkflowJob(cluster.name, cluster.label)
 
         # First get job values from cluster or cluster config
-        search_opt = config.get_search_opts(cluster.label)
+        if cluster.label not in cached_search_opts:
+            cached_search_opts[cluster.label] = config.get_search_opts(cluster.label)
+        search_opts = cached_search_opts[cluster.label]
+        search_opt = {**search_opts, "curvals": dict(search_opts["curvals"])}
         search_opt.update(
             {
                 "replaceVars": False,
@@ -725,7 +734,7 @@ def create_generic_workflow(
         )
         _LOG.debug("Before _enhance_command: gwjob.arguments = %s", gwjob.arguments)
         _LOG.debug("Before _enhance_command: gwjob.cmdvals = %s", gwjob.cmdvals)
-        _enhance_command(config, generic_workflow, gwjob, cached_job_values)
+        _enhance_command(config, generic_workflow, gwjob, cached_job_values, search_opts)
         _LOG.debug("After _enhance_command: gwjob.environment = %s", gwjob.environment)
 
         # If writing per-job QuantumGraph files during TRANSFORM stage,

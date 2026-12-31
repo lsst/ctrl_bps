@@ -173,6 +173,17 @@ class TestCreateGenericWorkflow(unittest.TestCase):
         self.assertEqual(final.number_of_retries, 0)
         self.assertIsNone(final.memory_multiplier)
 
+    def testSearchOptsOncePerLabel(self):
+        """Test that jobs with the same label share their search options."""
+        config = BpsConfig(self.orig_config)
+        with unittest.mock.patch.object(
+            BpsConfig, "get_search_opts", autospec=True, side_effect=BpsConfig.get_search_opts
+        ) as mock_get:
+            workflow = create_generic_workflow(config, self.cqg, "test_gw", self.tmpdir)
+        labels = [call.args[1] for call in mock_get.call_args_list]
+        self.assertCountEqual(labels, set(labels))
+        self.assertLess(len(labels), len(workflow))
+
 
 class TestGetJobValues(unittest.TestCase):
     """Tests of _get_job_values."""
